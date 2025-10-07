@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Theme Color Palette - Modern and Eye-friendly -->
+
+    <!-- Primary Colors - Brighter Indigo for dark mode -->
+    <color name="dark_colorPrimary">#818CF8</color>
+    <color name="dark_colorOnPrimary">#1E1B4B</color>
+    <color name="dark_colorPrimaryContainer">#312E81</color>
+
+    <!-- Secondary Colors - Lighter Gray for dark mode -->
+    <color name="dark_colorSecondary">#94A3B8</color>
+    <color name="dark_colorOnSecondary">#1E293B</color>
+    <color name="dark_colorSecondaryContainer">#334155</color>
+
+    <!-- Tertiary Colors - Bright Teal for dark mode -->
+    <color name="dark_colorTertiary">#5EEAD4</color>
+    <color name="dark_colorOnTertiary">#134E4A</color>
+    <color name="dark_colorTertiaryContainer">#115E59</color>
+
+    <!-- Error Colors -->
+    <color name="dark_colorError">#F87171</color>
+    <color name="dark_colorOnError">#450A0A</color>
+    <color name="dark_colorErrorContainer">#7F1D1D</color>
+
+    <!-- Background Colors - Deep Dark -->
+    <color name="dark_colorBackground">#0F0F0F</color>
+    <color name="dark_colorOnBackground">#F4F4F5</color>
+
+    <!-- Surface Colors - Dark Gray -->
+    <color name="dark_colorSurface">#18181B</color>
+    <color name="dark_colorOnSurface">#F4F4F5</color>
+    <color name="dark_colorSurfaceVariant">#27272A</color>
+    <color name="dark_colorOnSurfaceVariant">#A1A1AA</color>
+    <color name="dark_colorSurfaceContainer">#1F1F23</color>
+
+    <!-- Outline Colors -->
+    <color name="dark_colorOutline">#3F3F46</color>
+    <color name="dark_colorOutlineVariant">#27272A</color>
+
+    <!-- Semantic Colors for Dark Mode -->
+    <color name="dark_colorSuccess">#34D399</color>
+    <color name="dark_colorSuccessContainer">#064E3B</color>
+    <color name="dark_colorWarning">#FBBF24</color>
+    <color name="dark_colorWarningContainer">#78350F</color>
+    <color name="dark_colorInfo">#60A5FA</color>
+    <color name="dark_colorInfoContainer">#1E3A8A</color>
+
+    <!-- Text Colors for Dark Mode -->
+    <color name="dark_colorTextPrimary">#F4F4F5</color>
+    <color name="dark_colorTextSecondary">#A1A1AA</color>
+    <color name="dark_colorTextTertiary">#71717A</color>
+    <color name="dark_colorTextDisabled">#52525B</color>
+
+    <!-- Additional UI Colors -->
+    <color name="dark_colorDivider">#27272A</color>
+    <color name="dark_colorCard">#18181B</color>
+    <color name="dark_colorCardElevated">#1F1F23</color>
+
+    <!-- Overlay Colors -->
+    <color name="dark_colorScrim">#CC000000</color>
+    <color name="dark_colorOverlay">#33FFFFFF</color>
+</resources>
+
