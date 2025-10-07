@@ -1,5 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Modern Minimalist Palette - Inspired by contemporary design systems -->
+
+    <!-- Primary Colors - Soft Blue/Indigo -->
+    <color name="colorPrimary">#4F46E5</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorPrimaryContainer">#EEF2FF</color>
+    <color name="colorPrimaryDark">#4338CA</color>
+
+    <!-- Secondary Colors - Neutral Gray -->
+    <color name="colorSecondary">#64748B</color>
+    <color name="colorOnSecondary">#FFFFFF</color>
+    <color name="colorSecondaryContainer">#F1F5F9</color>
+
+    <!-- Tertiary Colors - Soft Teal -->
+    <color name="colorTertiary">#14B8A6</color>
+    <color name="colorOnTertiary">#FFFFFF</color>
+    <color name="colorTertiaryContainer">#CCFBF1</color>
+
+    <!-- Error Colors -->
+    <color name="colorError">#EF4444</color>
+    <color name="colorOnError">#FFFFFF</color>
+    <color name="colorErrorContainer">#FEE2E2</color>
+
+    <!-- Background Colors - Clean White -->
+    <color name="colorBackground">#FAFAFA</color>
+    <color name="colorOnBackground">#18181B</color>
+
+    <!-- Surface Colors - Subtle Gray -->
+    <color name="colorSurface">#FFFFFF</color>
+    <color name="colorOnSurface">#18181B</color>
+    <color name="colorSurfaceVariant">#F4F4F5</color>
+    <color name="colorOnSurfaceVariant">#71717A</color>
+    <color name="colorSurfaceContainer">#F8FAFC</color>
+
+    <!-- Outline Colors -->
+    <color name="colorOutline">#E4E4E7</color>
+    <color name="colorOutlineVariant">#F4F4F5</color>
+
+    <!-- Utility Colors -->
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- Semantic Colors -->
+    <color name="colorSuccess">#10B981</color>
+    <color name="colorSuccessContainer">#D1FAE5</color>
+    <color name="colorWarning">#F59E0B</color>
+    <color name="colorWarningContainer">#FEF3C7</color>
+    <color name="colorInfo">#3B82F6</color>
+    <color name="colorInfoContainer">#DBEAFE</color>
+
+    <!-- Text Colors -->
+    <color name="colorTextPrimary">#18181B</color>
+    <color name="colorTextSecondary">#71717A</color>
+    <color name="colorTextTertiary">#A1A1AA</color>
+    <color name="colorTextDisabled">#D4D4D8</color>
+
+    <!-- Additional UI Colors -->
+    <color name="colorDivider">#F4F4F5</color>
+    <color name="colorAccent">@color/colorPrimary</color>
+    <color name="colorCard">#FFFFFF</color>
+    <color name="colorCardElevated">#FFFFFF</color>
+
+    <!-- Overlay Colors -->
+    <color name="colorScrim">#80000000</color>
+    <color name="colorOverlay">#1A000000</color>
+
+    <!-- Compatibility -->
+    <color name="purple_500">@color/colorPrimary</color>
 </resources>
