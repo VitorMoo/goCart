@@ -10,4 +10,3 @@ class GoCartApplication : Application() {
         DataManager.initialize(this)
     }
 }
-
