@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "274785563784",
+    "project_id": "gocartapp-a9a34",
+    "storage_bucket": "gocartapp-a9a34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:274785563784:android:1ee63d9d4e4266fc6bdb3d",
+        "android_client_info": {
+          "package_name": "com.dev.gocart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApvTNUEpym9--0hH-ODTunKSzXOrvcvhY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
