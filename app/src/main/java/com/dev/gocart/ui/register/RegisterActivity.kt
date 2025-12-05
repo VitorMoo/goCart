@@ -1,25 +1,62 @@
 package com.dev.gocart.ui.register
 
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.util.Patterns
+import android.view.View
 import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import com.dev.gocart.R
-import com.dev.gocart.data.DataManager
 import com.dev.gocart.databinding.ActivityRegisterBinding
-import com.dev.gocart.model.User
+import com.dev.gocart.viewmodel.AuthViewModel
+import com.dev.gocart.viewmodel.UiState
 
 class RegisterActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityRegisterBinding
+    private val authViewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setupClickListeners()
+        observeViewModel()
+    }
+
+    private fun setupClickListeners() {
         binding.registerButton.setOnClickListener {
             handleRegistration()
+        }
+
+        binding.backButton.setOnClickListener {
+            finish()
+        }
+
+        // Botão de voltar para login
+        binding.loginButton.setOnClickListener {
+            finish()
+        }
+    }
+
+    private fun observeViewModel() {
+        authViewModel.registerState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> {
+                    showLoading(true)
+                    clearErrors()
+                }
+                is UiState.Success -> {
+                    showLoading(false)
+                    Toast.makeText(this, getString(R.string.success_registration), Toast.LENGTH_LONG).show()
+                    finish() // Volta para a tela de login
+                }
+                is UiState.Error -> {
+                    showLoading(false)
+                    handleFirebaseError(state.message)
+                }
+            }
         }
     }
 
@@ -33,27 +70,29 @@ class RegisterActivity : AppCompatActivity() {
             return
         }
 
-        val newUser = User(
-            id = (DataManager.users.maxOfOrNull { it.id } ?: 0) + 1,
-            name = name,
-            email = email,
-            password = password
-        )
-
-        DataManager.addUser(newUser)
-        Toast.makeText(this, getString(R.string.success_registration), Toast.LENGTH_LONG).show()
-        finish()
+        // Registrar via Firebase
+        authViewModel.register(email, password, name)
     }
 
     private fun validateInputs(name: String, email: String, pass: String, confirmPass: String): Boolean {
-        binding.nameInputLayout.error = null
-        binding.emailInputLayout.error = null
-        binding.passwordInputLayout.error = null
-        binding.confirmPasswordInputLayout.error = null
+        // Limpar erros anteriores
+        clearErrors()
 
         if (name.isEmpty()) {
             binding.nameInputLayout.error = getString(R.string.error_name_empty)
             binding.nameEditText.requestFocus()
+            return false
+        }
+
+        if (name.length < 2) {
+            binding.nameInputLayout.error = getString(R.string.error_name_too_short)
+            binding.nameEditText.requestFocus()
+            return false
+        }
+
+        if (email.isEmpty()) {
+            binding.emailInputLayout.error = getString(R.string.error_email_empty)
+            binding.emailEditText.requestFocus()
             return false
         }
 
@@ -63,16 +102,21 @@ class RegisterActivity : AppCompatActivity() {
             return false
         }
 
-        if (DataManager.users.any { it.email.equals(email, ignoreCase = true) }) {
-            binding.emailInputLayout.error = getString(R.string.error_email_exists)
-            binding.emailEditText.requestFocus()
+        if (pass.isEmpty()) {
+            binding.passwordInputLayout.error = getString(R.string.error_password_empty)
+            binding.passwordEditText.requestFocus()
             return false
         }
 
-        val passwordError = getPasswordValidationError(pass)
-        if (passwordError != null) {
-            binding.passwordInputLayout.error = passwordError
+        if (pass.length < 6) {
+            binding.passwordInputLayout.error = getString(R.string.error_password_too_short)
             binding.passwordEditText.requestFocus()
+            return false
+        }
+
+        if (confirmPass.isEmpty()) {
+            binding.confirmPasswordInputLayout.error = getString(R.string.error_confirm_password_empty)
+            binding.confirmPasswordEditText.requestFocus()
             return false
         }
 
@@ -85,26 +129,46 @@ class RegisterActivity : AppCompatActivity() {
         return true
     }
 
-    private fun isValidEmail(email: String): Boolean {
-        return email.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()
+    private fun clearErrors() {
+        binding.nameInputLayout.error = null
+        binding.emailInputLayout.error = null
+        binding.passwordInputLayout.error = null
+        binding.confirmPasswordInputLayout.error = null
     }
 
-    private fun getPasswordValidationError(password: String): String? {
-        if (password.length < 8) {
-            return getString(R.string.error_password_too_short)
+    /**
+     * Trata erros do Firebase e mostra no campo apropriado
+     */
+    private fun handleFirebaseError(errorMessage: String) {
+        when {
+            errorMessage.contains("e-mail", ignoreCase = true) ||
+            errorMessage.contains("email", ignoreCase = true) ||
+            errorMessage.contains("cadastrado", ignoreCase = true) -> {
+                binding.emailInputLayout.error = errorMessage
+                binding.emailEditText.requestFocus()
+            }
+            errorMessage.contains("senha", ignoreCase = true) ||
+            errorMessage.contains("password", ignoreCase = true) -> {
+                binding.passwordInputLayout.error = errorMessage
+                binding.passwordEditText.requestFocus()
+            }
+            else -> {
+                // Erro genérico - mostrar como Toast
+                Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+            }
         }
-        if (!password.any { it.isDigit() }) {
-            return getString(R.string.error_password_no_digit)
-        }
-        if (!password.any { it.isUpperCase() }) {
-            return getString(R.string.error_password_no_uppercase)
-        }
-        if (!password.any { it.isLowerCase() }) {
-            return getString(R.string.error_password_no_lowercase)
-        }
-        if (!password.any { !it.isLetterOrDigit() }) {
-            return getString(R.string.error_password_no_special)
-        }
-        return null
+    }
+
+    private fun showLoading(show: Boolean) {
+        binding.registerButton.isEnabled = !show
+        binding.nameEditText.isEnabled = !show
+        binding.emailEditText.isEnabled = !show
+        binding.passwordEditText.isEnabled = !show
+        binding.confirmPasswordEditText.isEnabled = !show
+        binding.progressBar.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun isValidEmail(email: String): Boolean {
+        return email.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()
     }
 }

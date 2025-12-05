@@ -72,10 +72,9 @@ object DataManager {
     private fun initializeTestUser() {
         users.add(
             User(
-                id = 1,
+                id = "1",
                 name = "Teste Usuario",
-                email = "teste@gocart.com",
-                password = "Teste@123"
+                email = "teste@gocart.com"
             )
         )
         saveUsers()
@@ -170,7 +169,7 @@ object DataManager {
         shoppingLists.remove(list)
         saveShoppingLists()
         // Também remover itens relacionados
-        shoppingItems.removeAll { it.listId == list.id }
+        shoppingItems.removeAll { it.listId.toString() == list.id }
         saveShoppingItems()
     }
 
@@ -192,11 +191,11 @@ object DataManager {
         return shoppingLists.filter { it.userId == userId }
     }
 
-    fun getCurrentUserShoppingItems(listId: Int): List<ShoppingItem> {
+    fun getCurrentUserShoppingItems(listId: String): List<ShoppingItem> {
         val list = shoppingLists.find { it.id == listId }
         if (list == null || list.userId != currentUser?.id) {
             return emptyList()
         }
-        return shoppingItems.filter { it.listId == listId }
+        return shoppingItems.filter { it.listId.toString() == listId }
     }
 }

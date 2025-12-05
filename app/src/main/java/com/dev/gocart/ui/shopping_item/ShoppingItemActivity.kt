@@ -5,58 +5,125 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.dev.gocart.R
-import com.dev.gocart.data.DataManager
 import com.dev.gocart.databinding.ActivityShoppingItemBinding
+import com.dev.gocart.model.ListItem
 import com.dev.gocart.model.ShoppingItemDisplay
-import com.dev.gocart.ui.edit_item.EditItemActivity
+import com.dev.gocart.viewmodel.ShoppingViewModel
+import com.dev.gocart.viewmodel.UiState
 
 class ShoppingItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityShoppingItemBinding
     private lateinit var adapter: ShoppingItemAdapter
-    private var listId: Int = -1
-    private var allItems: List<ShoppingItemDisplay> = emptyList()
+    private val shoppingViewModel: ShoppingViewModel by viewModels()
+
+    private var listId: String = ""
+    private var listTitle: String = ""
+    private var allItems: List<ListItem> = emptyList()
+    private var displayItems: List<ShoppingItemDisplay> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityShoppingItemBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        listId = intent.getIntExtra("LIST_ID", -1)
-        if (listId == -1) {
+        listId = intent.getStringExtra("LIST_ID") ?: ""
+        listTitle = intent.getStringExtra("LIST_TITLE") ?: "Itens da Lista"
+
+        if (listId.isEmpty()) {
             finish()
             return
         }
 
-        val list = DataManager.shoppingLists.find { it.id == listId }
-
-        setupToolbar(list?.title ?: "Itens da Lista")
+        setupToolbar()
         setupRecyclerView()
-        updateUI()
+        observeViewModel()
+        loadItems()
 
         binding.addItemFab.setOnClickListener {
-            val intent = Intent(this, EditItemActivity::class.java)
-            intent.putExtra("LIST_ID", listId)
-            startActivity(intent)
+            showAddItemDialog()
         }
     }
 
-    private fun setupToolbar(title: String) {
+    private fun setupToolbar() {
         setSupportActionBar(binding.topAppBar)
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
-            this.title = title
+            title = listTitle
         }
     }
 
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    private fun observeViewModel() {
+        shoppingViewModel.itemsState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> {
+                    binding.progressBar.visibility = View.VISIBLE
+                }
+                is UiState.Success -> {
+                    binding.progressBar.visibility = View.GONE
+                    allItems = state.data
+                    updateUI()
+                }
+                is UiState.Error -> {
+                    binding.progressBar.visibility = View.GONE
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        shoppingViewModel.addItemState.observe(this) { state ->
+            when (state) {
+                is UiState.Success -> {
+                    Toast.makeText(this, "Item adicionado!", Toast.LENGTH_SHORT).show()
+                    loadItems()
+                }
+                is UiState.Error -> {
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+                else -> {}
+            }
+        }
+
+        shoppingViewModel.updateItemState.observe(this) { state ->
+            when (state) {
+                is UiState.Success -> {
+                    loadItems() // Recarregar para atualizar visual
+                }
+                is UiState.Error -> {
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+                else -> {}
+            }
+        }
+
+        shoppingViewModel.deleteItemState.observe(this) { state ->
+            when (state) {
+                is UiState.Success -> {
+                    Toast.makeText(this, "Item excluído!", Toast.LENGTH_SHORT).show()
+                    loadItems()
+                }
+                is UiState.Error -> {
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+                else -> {}
+            }
+        }
+    }
+
+    private fun loadItems() {
+        shoppingViewModel.loadItems(listId)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -67,9 +134,7 @@ class ShoppingItemActivity : AppCompatActivity() {
 
         searchView?.queryHint = "Buscar itens..."
         searchView?.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                return false
-            }
+            override fun onQueryTextSubmit(query: String?): Boolean = false
 
             override fun onQueryTextChange(newText: String?): Boolean {
                 filterItems(newText ?: "")
@@ -113,67 +178,59 @@ class ShoppingItemActivity : AppCompatActivity() {
     }
 
     private fun applyFilter(filterType: Int) {
-        val items = getListItems()
-        val displayList = mutableListOf<ShoppingItemDisplay>()
-
         val sortedItems = when (filterType) {
-            1 -> items.sortedBy { it.name.lowercase() }
-            2 -> items.sortedByDescending { it.name.lowercase() }
+            1 -> allItems.sortedBy { it.name.lowercase() }
+            2 -> allItems.sortedByDescending { it.name.lowercase() }
             3 -> {
-                val purchased = items.filter { it.isPurchased }.sortedBy { it.name.lowercase() }
-                val notPurchased = items.filter { !it.isPurchased }.sortedBy { it.name.lowercase() }
-                purchased + notPurchased
+                val checked = allItems.filter { it.isChecked }.sortedBy { it.name.lowercase() }
+                val notChecked = allItems.filter { !it.isChecked }.sortedBy { it.name.lowercase() }
+                checked + notChecked
             }
             4 -> {
-                val notPurchased = items.filter { !it.isPurchased }.sortedBy { it.name.lowercase() }
-                val purchased = items.filter { it.isPurchased }.sortedBy { it.name.lowercase() }
-                notPurchased + purchased
+                val notChecked = allItems.filter { !it.isChecked }.sortedBy { it.name.lowercase() }
+                val checked = allItems.filter { it.isChecked }.sortedBy { it.name.lowercase() }
+                notChecked + checked
             }
             else -> {
-                allItems = getSortedAndGroupedItems()
-                adapter.updateItems(allItems)
+                displayItems = getSortedAndGroupedItems(allItems)
+                adapter.updateItems(displayItems)
                 return
             }
         }
 
-        sortedItems.forEach { item ->
-            displayList.add(ShoppingItemDisplay.Item(item))
-        }
-
-        allItems = displayList
-        adapter.updateItems(allItems)
+        displayItems = sortedItems.map { ShoppingItemDisplay.Item(it) }
+        adapter.updateItems(displayItems)
     }
 
     private fun filterItems(query: String) {
-        if (query.isEmpty()) {
-            allItems = getSortedAndGroupedItems()
+        val filteredItems = if (query.isEmpty()) {
+            allItems
         } else {
-            val items = getListItems()
-            val filteredItems = items.filter {
+            allItems.filter {
                 it.name.contains(query, ignoreCase = true) ||
                 it.category.contains(query, ignoreCase = true)
             }
-
-            // Converter para ShoppingItemDisplay
-            allItems = filteredItems
-                .sortedBy { it.name.lowercase() }
-                .map { ShoppingItemDisplay.Item(it) }
         }
 
-        adapter.updateItems(allItems)
+        displayItems = if (query.isEmpty()) {
+            getSortedAndGroupedItems(filteredItems)
+        } else {
+            filteredItems.sortedBy { it.name.lowercase() }.map { ShoppingItemDisplay.Item(it) }
+        }
+
+        adapter.updateItems(displayItems)
     }
 
     private fun setupRecyclerView() {
         adapter = ShoppingItemAdapter(
             items = emptyList(),
-            onPurchasedChanged = { item, isPurchased ->
-                updateItemPurchased(item, isPurchased)
+            onCheckedChanged = { item, isChecked ->
+                // Atualizar item no Firebase
+                val updatedItem = item.copy(isChecked = isChecked)
+                shoppingViewModel.updateItem(listId, updatedItem)
             },
             onEditClick = { item ->
-                val intent = Intent(this, EditItemActivity::class.java)
-                intent.putExtra("LIST_ID", listId)
-                intent.putExtra("ITEM_ID", item.id)
-                startActivity(intent)
+                showEditItemDialog(item)
             },
             onDeleteClick = { item ->
                 showDeleteConfirmation(item)
@@ -184,24 +241,23 @@ class ShoppingItemActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
     }
 
-    private fun getListItems(): List<com.dev.gocart.model.ShoppingItem> {
-        return DataManager.getCurrentUserShoppingItems(listId)
-    }
-
-    private fun getSortedAndGroupedItems(): List<ShoppingItemDisplay> {
-        val items = getListItems()
-
-        val notPurchased = items.filter { !it.isPurchased }
-        val purchased = items.filter { it.isPurchased }
+    /**
+     * Agrupa itens por categoria e ordena alfabeticamente
+     * Itens não comprados aparecem primeiro, depois os comprados
+     */
+    private fun getSortedAndGroupedItems(items: List<ListItem>): List<ShoppingItemDisplay> {
+        val notChecked = items.filter { !it.isChecked }
+        val checked = items.filter { it.isChecked }
 
         val displayList = mutableListOf<ShoppingItemDisplay>()
-        if (notPurchased.isNotEmpty()) {
-            val groupedByCategory = notPurchased.groupBy { it.category }
 
+        // Itens não comprados agrupados por categoria
+        if (notChecked.isNotEmpty()) {
+            val groupedByCategory = notChecked.groupBy { it.category }
             val sortedCategories = groupedByCategory.keys.sortedBy { it.lowercase() }
 
             sortedCategories.forEach { category ->
-                displayList.add(ShoppingItemDisplay.CategoryHeader(category))
+                displayList.add(ShoppingItemDisplay.CategoryHeader(category.ifEmpty { "Sem categoria" }))
 
                 groupedByCategory[category]
                     ?.sortedBy { it.name.lowercase() }
@@ -211,12 +267,11 @@ class ShoppingItemActivity : AppCompatActivity() {
             }
         }
 
-        if (purchased.isNotEmpty()) {
-            if (notPurchased.isNotEmpty()) {
-                displayList.add(ShoppingItemDisplay.CategoryHeader("✓ Itens Comprados"))
-            }
+        // Itens comprados em seção separada
+        if (checked.isNotEmpty()) {
+            displayList.add(ShoppingItemDisplay.CategoryHeader("✓ Itens Comprados"))
 
-            purchased.sortedBy { it.name.lowercase() }
+            checked.sortedBy { it.name.lowercase() }
                 .forEach { item ->
                     displayList.add(ShoppingItemDisplay.Item(item))
                 }
@@ -225,41 +280,103 @@ class ShoppingItemActivity : AppCompatActivity() {
         return displayList
     }
 
-    private fun updateItemPurchased(item: com.dev.gocart.model.ShoppingItem, isPurchased: Boolean) {
-        val index = DataManager.shoppingItems.indexOfFirst { it.id == item.id }
-        if (index != -1) {
-            DataManager.shoppingItems[index] = item.copy(isPurchased = isPurchased)
-            updateUI()
-        }
+    private fun showAddItemDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_item, null)
+        val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.nameEditText)
+        val quantityInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.quantityEditText)
+        val unitInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.unitEditText)
+        val categoryInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.categoryEditText)
+
+        AlertDialog.Builder(this)
+            .setTitle("Adicionar Item")
+            .setView(dialogView)
+            .setPositiveButton("Adicionar") { _, _ ->
+                val name = nameInput?.text.toString().trim()
+                val quantity = quantityInput?.text.toString().toDoubleOrNull() ?: 1.0
+                val unit = unitInput?.text.toString().trim().ifEmpty { "un" }
+                val category = categoryInput?.text.toString().trim().ifEmpty { "Geral" }
+
+                if (name.isNotEmpty()) {
+                    val newItem = ListItem(
+                        name = name,
+                        quantity = quantity,
+                        unit = unit,
+                        category = category,
+                        isChecked = false
+                    )
+                    shoppingViewModel.addItem(listId, newItem)
+                } else {
+                    Toast.makeText(this, "Nome do item é obrigatório", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
-    private fun showDeleteConfirmation(item: com.dev.gocart.model.ShoppingItem) {
+    private fun showEditItemDialog(item: ListItem) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_item, null)
+        val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.nameEditText)
+        val quantityInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.quantityEditText)
+        val unitInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.unitEditText)
+        val categoryInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.categoryEditText)
+
+        // Preencher com dados atuais
+        nameInput?.setText(item.name)
+        quantityInput?.setText(if (item.quantity % 1.0 == 0.0) item.quantity.toInt().toString() else item.quantity.toString())
+        unitInput?.setText(item.unit)
+        categoryInput?.setText(item.category)
+
         AlertDialog.Builder(this)
-            .setTitle("Excluir item")
+            .setTitle("Editar Item")
+            .setView(dialogView)
+            .setPositiveButton("Salvar") { _, _ ->
+                val name = nameInput?.text.toString().trim()
+                val quantity = quantityInput?.text.toString().toDoubleOrNull() ?: 1.0
+                val unit = unitInput?.text.toString().trim().ifEmpty { "un" }
+                val category = categoryInput?.text.toString().trim().ifEmpty { "Geral" }
+
+                if (name.isNotEmpty()) {
+                    val updatedItem = item.copy(
+                        name = name,
+                        quantity = quantity,
+                        unit = unit,
+                        category = category
+                    )
+                    shoppingViewModel.updateItem(listId, updatedItem)
+                } else {
+                    Toast.makeText(this, "Nome do item é obrigatório", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun showDeleteConfirmation(item: ListItem) {
+        AlertDialog.Builder(this)
+            .setTitle("Excluir Item")
             .setMessage("Tem certeza que deseja excluir \"${item.name}\"?")
             .setPositiveButton("Excluir") { _, _ ->
-                DataManager.shoppingItems.remove(item)
-                updateUI()
+                shoppingViewModel.deleteItem(listId, item.id)
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
     private fun updateUI() {
-        allItems = getSortedAndGroupedItems()
+        displayItems = getSortedAndGroupedItems(allItems)
 
-        if (allItems.isEmpty()) {
+        if (displayItems.isEmpty()) {
             binding.emptyView.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
         } else {
             binding.emptyView.visibility = View.GONE
             binding.recyclerView.visibility = View.VISIBLE
-            adapter.updateItems(allItems)
+            adapter.updateItems(displayItems)
         }
     }
 
     override fun onResume() {
         super.onResume()
-        updateUI()
+        loadItems()
     }
 }

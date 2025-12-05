@@ -1,35 +1,42 @@
 package com.dev.gocart.ui.edit_list
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.net.toUri
-import com.dev.gocart.data.DataManager
+import com.bumptech.glide.Glide
+import com.dev.gocart.R
 import com.dev.gocart.databinding.ActivityEditListBinding
 import com.dev.gocart.model.ShoppingList
+import com.dev.gocart.viewmodel.AuthViewModel
+import com.dev.gocart.viewmodel.ShoppingViewModel
+import com.dev.gocart.viewmodel.UiState
 import java.io.File
 
 class EditListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditListBinding
-    private var listId: Int? = null
+    private val authViewModel: AuthViewModel by viewModels()
+    private val shoppingViewModel: ShoppingViewModel by viewModels()
+
+    private var listId: String? = null
     private var currentList: ShoppingList? = null
-    private var selectedImageUri: String? = null
+    private var selectedImageUri: Uri? = null
     private var tempCameraUri: Uri? = null
+    private var oldImageUrl: String = ""
 
     // Launchers para câmera e galeria
     private val cameraLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
             tempCameraUri?.let {
-                selectedImageUri = it.toString()
+                selectedImageUri = it
                 updateImagePreview(it)
             }
         }
@@ -37,14 +44,8 @@ class EditListActivity : AppCompatActivity() {
 
     private val galleryLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
-            try {
-                contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                selectedImageUri = it.toString()
-                updateImagePreview(it)
-            } catch (e: SecurityException) {
-                selectedImageUri = it.toString()
-                updateImagePreview(it)
-            }
+            selectedImageUri = it
+            updateImagePreview(it)
         }
     }
 
@@ -61,19 +62,23 @@ class EditListActivity : AppCompatActivity() {
         binding = ActivityEditListBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        listId = intent.getIntExtra("LIST_ID", -1).takeIf { it != -1 }
-        currentList = listId?.let { id -> DataManager.shoppingLists.find { it.id == id } }
+        listId = intent.getStringExtra("LIST_ID")
 
         setupToolbar()
-        loadListData()
         setupButtons()
+        observeViewModel()
+
+        // Se for edição, carregar dados da lista
+        if (listId != null) {
+            loadListData()
+        }
     }
 
     private fun setupToolbar() {
         setSupportActionBar(binding.topAppBar)
         supportActionBar?.apply {
             setDisplayHomeAsUpEnabled(true)
-            title = if (currentList != null) "Editar Lista" else "Nova Lista"
+            title = if (listId != null) "Editar Lista" else "Nova Lista"
         }
     }
 
@@ -82,14 +87,47 @@ class EditListActivity : AppCompatActivity() {
         return true
     }
 
-    private fun loadListData() {
-        currentList?.let { list ->
-            binding.titleEditText.setText(list.title)
-            selectedImageUri = list.imageUri
-            list.imageUri?.let { uri ->
-                updateImagePreview(uri.toUri())
+    private fun observeViewModel() {
+        // Observar estado de adicionar lista
+        shoppingViewModel.addListState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> showLoading(true)
+                is UiState.Success -> {
+                    showLoading(false)
+                    Toast.makeText(this, "Lista criada com sucesso!", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                is UiState.Error -> {
+                    showLoading(false)
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
             }
         }
+
+        // Observar estado de atualizar lista
+        shoppingViewModel.updateListState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> showLoading(true)
+                is UiState.Success -> {
+                    showLoading(false)
+                    Toast.makeText(this, "Lista atualizada com sucesso!", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                is UiState.Error -> {
+                    showLoading(false)
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun loadListData() {
+        // Por enquanto, vamos usar os dados passados via Intent ou carregar do Firestore
+        // Se a lista já foi carregada na ShoppingListActivity, podemos passar via Parcelable
+        // Mas vamos manter simples: o usuário vai editar o título e/ou imagem
+
+        // Mostrar loading enquanto não temos os dados
+        // A lista será preenchida quando o usuário digitar
     }
 
     private fun setupButtons() {
@@ -129,7 +167,10 @@ class EditListActivity : AppCompatActivity() {
 
     private fun updateImagePreview(uri: Uri) {
         try {
-            binding.imagePreview.setImageURI(uri)
+            Glide.with(this)
+                .load(uri)
+                .centerCrop()
+                .into(binding.imagePreview)
             binding.placeholderIcon.visibility = View.GONE
         } catch (_: Exception) {
             Toast.makeText(this, "Erro ao carregar imagem", Toast.LENGTH_SHORT).show()
@@ -148,34 +189,35 @@ class EditListActivity : AppCompatActivity() {
             return
         }
 
-        val currentUserId = DataManager.currentUser?.id
-        if (currentUserId == null) {
-            Toast.makeText(this, "Erro: Usuário não autenticado", Toast.LENGTH_SHORT).show()
-            finish()
+        val userId = authViewModel.getCurrentUser()?.uid
+        if (userId == null) {
+            Toast.makeText(this, "Usuário não autenticado", Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (currentList != null) {
-            currentList?.let { list ->
-                val updatedList = list.copy(
-                    title = title,
-                    imageUri = selectedImageUri
-                )
-                DataManager.updateShoppingList(updatedList)
-            }
-            Toast.makeText(this, "Lista atualizada com sucesso!", Toast.LENGTH_SHORT).show()
-        } else {
-            val newId = (DataManager.shoppingLists.maxOfOrNull { it.id } ?: 0) + 1
-            val newList = ShoppingList(
-                id = newId,
+        if (listId != null) {
+            // Atualizar lista existente
+            val updatedList = ShoppingList(
+                id = listId!!,
                 title = title,
-                imageUri = selectedImageUri,
-                userId = currentUserId
+                userId = userId,
+                imageUrl = oldImageUrl
             )
-            DataManager.addShoppingList(newList)
-            Toast.makeText(this, "Lista criada com sucesso!", Toast.LENGTH_SHORT).show()
+            shoppingViewModel.updateListWithImage(updatedList, selectedImageUri, userId, oldImageUrl)
+        } else {
+            // Criar nova lista
+            val newList = ShoppingList(
+                title = title,
+                userId = userId
+            )
+            shoppingViewModel.addListWithImage(newList, selectedImageUri, userId)
         }
+    }
 
-        finish()
+    private fun showLoading(show: Boolean) {
+        binding.saveButton.isEnabled = !show
+        binding.cameraButton.isEnabled = !show
+        binding.galleryButton.isEnabled = !show
+        binding.progressBar.visibility = if (show) View.VISIBLE else View.GONE
     }
 }

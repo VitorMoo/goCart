@@ -215,4 +215,13 @@
 
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Progress Bar for loading state -->
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone"
+        android:indeterminate="true" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

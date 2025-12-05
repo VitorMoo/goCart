@@ -1,14 +1,11 @@
 package com.dev.gocart.ui.shopping_list
 
-import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.net.toUri
 import androidx.recyclerview.widget.RecyclerView
 import com.dev.gocart.databinding.ItemShoppingListBinding
 import com.dev.gocart.model.ShoppingList
-import com.dev.gocart.data.DataManager
 
 class ShoppingListAdapter(
     private var lists: List<ShoppingList>,
@@ -23,24 +20,22 @@ class ShoppingListAdapter(
         fun bind(shoppingList: ShoppingList) {
             binding.listTitle.text = shoppingList.title
 
-            // Contar itens da lista
-            val itemCount = DataManager.shoppingItems.count { it.listId == shoppingList.id }
-            binding.itemCount.text = if (itemCount == 1) {
-                "1 item"
-            } else {
-                "$itemCount itens"
-            }
-
-            // Carregar imagem se existir
-            if (!shoppingList.imageUri.isNullOrEmpty()) {
+            // Mostrar placeholder sempre (imagem será carregada com Glide quando sincronizado)
+            if (shoppingList.imageUrl.isNotEmpty()) {
+                // Tentar carregar imagem da URL
                 try {
-                    binding.listImage.setImageURI(shoppingList.imageUri.toUri())
+                    // Usar Glide quando disponível
+                    com.bumptech.glide.Glide.with(binding.root.context)
+                        .load(shoppingList.imageUrl)
+                        .centerCrop()
+                        .into(binding.listImage)
                     binding.placeholderIcon.visibility = View.GONE
                 } catch (_: Exception) {
                     binding.placeholderIcon.visibility = View.VISIBLE
                 }
             } else {
-                binding.listImage.setImageResource(android.R.color.transparent)
+                // Mostrar placeholder quando não há imagem
+                binding.listImage.setImageDrawable(null)
                 binding.placeholderIcon.visibility = View.VISIBLE
             }
 

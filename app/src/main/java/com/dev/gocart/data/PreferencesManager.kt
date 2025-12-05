@@ -55,17 +55,15 @@ object PreferencesManager {
         return gson.fromJson(json, type)
     }
 
-    fun saveCurrentUserId(userId: Int?) {
+    fun saveCurrentUserId(userId: String?) {
         if (userId != null) {
-            prefs.edit().putInt(KEY_CURRENT_USER_ID, userId).apply()
+            prefs.edit().putString(KEY_CURRENT_USER_ID, userId).apply()
         } else {
             prefs.edit().remove(KEY_CURRENT_USER_ID).apply()
         }
     }
 
-    fun loadCurrentUserId(): Int? {
-        val userId = prefs.getInt(KEY_CURRENT_USER_ID, -1)
-        return if (userId != -1) userId else null
+    fun loadCurrentUserId(): String? {
+        return prefs.getString(KEY_CURRENT_USER_ID, null)
     }
 }
-

@@ -10,6 +10,14 @@
     <string name="login_action">Entrar</string>
     <string name="no_account">Não tem uma conta?</string>
     <string name="register_action">Cadastre-se</string>
+    <string name="login_success">Login realizado com sucesso!</string>
+
+    <!-- Forgot Password -->
+    <string name="forgot_password_title">Recuperar Senha</string>
+    <string name="forgot_password_message">Enviaremos um link de recuperação para:\n\n%1$s</string>
+    <string name="reset_password_email_sent">Email de recuperação enviado! Verifique sua caixa de entrada.</string>
+    <string name="error_enter_email_for_reset">Digite seu email para recuperar a senha</string>
+    <string name="send">Enviar</string>
 
     <!-- Register -->
     <string name="register_title">Vamos começar</string>
@@ -17,20 +25,23 @@
     <string name="full_name_hint">Nome completo</string>
     <string name="confirm_password_hint">Confirmar senha</string>
     <string name="create_account_action">Criar conta</string>
+    <string name="register_success">Conta criada com sucesso!</string>
 
     <!-- Validation Errors -->
     <string name="error_email_empty">O email não pode estar vazio</string>
     <string name="error_email_invalid">Por favor, insira um email válido</string>
     <string name="error_password_empty">A senha não pode estar vazia</string>
-    <string name="error_password_too_short">A senha deve ter pelo menos 8 caracteres</string>
+    <string name="error_password_too_short">A senha deve ter pelo menos 6 caracteres</string>
     <string name="error_password_no_digit">A senha deve conter pelo menos um número</string>
     <string name="error_password_no_uppercase">A senha deve conter pelo menos uma letra maiúscula</string>
     <string name="error_password_no_lowercase">A senha deve conter pelo menos uma letra minúscula</string>
     <string name="error_password_no_special">A senha deve conter pelo menos um caractere especial</string>
     <string name="error_passwords_not_match">As senhas não coincidem</string>
     <string name="error_name_empty">O nome não pode estar vazio</string>
+    <string name="error_name_too_short">O nome deve ter pelo menos 2 caracteres</string>
     <string name="error_email_exists">Já existe uma conta com este email</string>
     <string name="error_invalid_credentials">Email ou senha incorretos</string>
+    <string name="error_confirm_password_empty">Confirme sua senha</string>
 
     <!-- Success Messages -->
     <string name="success_registration">Cadastro realizado com sucesso! Faça login para continuar.</string>

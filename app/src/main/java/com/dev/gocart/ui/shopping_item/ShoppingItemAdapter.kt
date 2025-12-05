@@ -4,21 +4,19 @@ import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Filter
-import android.widget.Filterable
 import androidx.recyclerview.widget.RecyclerView
 import com.dev.gocart.R
 import com.dev.gocart.databinding.ItemCategoryHeaderBinding
 import com.dev.gocart.databinding.ItemShoppingItemBinding
-import com.dev.gocart.model.ShoppingItem
+import com.dev.gocart.model.ListItem
 import com.dev.gocart.model.ShoppingItemDisplay
 import java.util.Locale
 
 class ShoppingItemAdapter(
     private var items: List<ShoppingItemDisplay>,
-    private val onPurchasedChanged: (ShoppingItem, Boolean) -> Unit,
-    private val onEditClick: (ShoppingItem) -> Unit,
-    private val onDeleteClick: (ShoppingItem) -> Unit
+    private val onCheckedChanged: (ListItem, Boolean) -> Unit,
+    private val onEditClick: (ListItem) -> Unit,
+    private val onDeleteClick: (ListItem) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
@@ -37,9 +35,10 @@ class ShoppingItemAdapter(
     inner class ItemViewHolder(private val binding: ItemShoppingItemBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: ShoppingItem) {
+        fun bind(item: ListItem) {
             binding.itemName.text = item.name
 
+            // Formatar quantidade
             val quantityText = if (item.quantity % 1.0 == 0.0) {
                 "${item.quantity.toInt()} ${item.unit}"
             } else {
@@ -49,14 +48,16 @@ class ShoppingItemAdapter(
 
             binding.itemCategory.text = item.category
 
+            // Configurar checkbox
             binding.purchasedCheckbox.setOnCheckedChangeListener(null)
-            binding.purchasedCheckbox.isChecked = item.isPurchased
+            binding.purchasedCheckbox.isChecked = item.isChecked
 
-            updatePurchasedStyle(item.isPurchased)
+            // Aplicar estilo visual baseado no estado
+            updateCheckedStyle(item.isChecked)
 
             binding.purchasedCheckbox.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked != item.isPurchased) {
-                    onPurchasedChanged(item, isChecked)
+                if (isChecked != item.isChecked) {
+                    onCheckedChanged(item, isChecked)
                 }
             }
 
@@ -64,21 +65,14 @@ class ShoppingItemAdapter(
             binding.deleteButton.setOnClickListener { onDeleteClick(item) }
         }
 
-        private fun updatePurchasedStyle(isPurchased: Boolean) {
-            if (isPurchased) {
+        private fun updateCheckedStyle(isChecked: Boolean) {
+            if (isChecked) {
                 // Fundo verde claro no card
                 binding.cardView.setCardBackgroundColor(
-                    binding.root.context.getColor(android.R.color.holo_green_light).let {
-                        android.graphics.Color.argb(
-                            30,
-                            android.graphics.Color.red(it),
-                            android.graphics.Color.green(it),
-                            android.graphics.Color.blue(it)
-                        )
-                    }
+                    binding.root.context.getColor(R.color.colorCheckedBackground)
                 )
 
-                // Mostrar badge "COMPRADO" verde
+                // Mostrar badge "COMPRADO"
                 binding.purchasedBadge.visibility = View.VISIBLE
 
                 // Texto riscado e com opacidade
@@ -86,9 +80,6 @@ class ShoppingItemAdapter(
                 binding.itemName.alpha = 0.6f
                 binding.itemQuantity.alpha = 0.6f
                 binding.itemCategory.alpha = 0.6f
-
-                // Card com opacidade reduzida
-                binding.root.alpha = 0.75f
 
             } else {
                 // Fundo branco normal
@@ -104,9 +95,6 @@ class ShoppingItemAdapter(
                 binding.itemName.alpha = 1.0f
                 binding.itemQuantity.alpha = 1.0f
                 binding.itemCategory.alpha = 1.0f
-
-                // Card com opacidade normal
-                binding.root.alpha = 1.0f
             }
         }
     }

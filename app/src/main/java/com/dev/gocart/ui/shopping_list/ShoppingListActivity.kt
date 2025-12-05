@@ -6,37 +6,89 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.dev.gocart.R
-import com.dev.gocart.data.DataManager
 import com.dev.gocart.databinding.ActivityShoppingListBinding
+import com.dev.gocart.model.ShoppingList
 import com.dev.gocart.ui.edit_list.EditListActivity
 import com.dev.gocart.ui.login.LoginActivity
 import com.dev.gocart.ui.shopping_item.ShoppingItemActivity
-import com.dev.gocart.ui.products.ProductListActivity
+import com.dev.gocart.viewmodel.AuthViewModel
+import com.dev.gocart.viewmodel.ShoppingViewModel
+import com.dev.gocart.viewmodel.UiState
 
 class ShoppingListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityShoppingListBinding
     private lateinit var adapter: ShoppingListAdapter
-    private var allLists: List<com.dev.gocart.model.ShoppingList> = emptyList()
+    private var allLists: List<ShoppingList> = emptyList()
+    private val authViewModel: AuthViewModel by viewModels()
+    private val shoppingViewModel: ShoppingViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityShoppingListBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Verifica se está logado
+        if (authViewModel.getCurrentUser() == null) {
+            navigateToLogin()
+            return
+        }
+
         setSupportActionBar(binding.topAppBar)
         supportActionBar?.title = "Minhas Listas"
 
         setupRecyclerView()
-        updateUI()
+        observeViewModel()
+        loadLists()
 
         binding.addListFab.setOnClickListener {
             startActivity(Intent(this, EditListActivity::class.java))
+        }
+    }
+
+    private fun observeViewModel() {
+        shoppingViewModel.listsState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> {
+                    binding.progressBar.visibility = View.VISIBLE
+                }
+                is UiState.Success -> {
+                    binding.progressBar.visibility = View.GONE
+                    allLists = state.data
+                    updateUI()
+                }
+                is UiState.Error -> {
+                    binding.progressBar.visibility = View.GONE
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        shoppingViewModel.deleteListState.observe(this) { state ->
+            when (state) {
+                is UiState.Loading -> {
+                    // Mostrar loading se necessário
+                }
+                is UiState.Success -> {
+                    Toast.makeText(this, "Lista excluída com sucesso", Toast.LENGTH_SHORT).show()
+                    loadLists()
+                }
+                is UiState.Error -> {
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun loadLists() {
+        authViewModel.getCurrentUser()?.uid?.let { userId ->
+            shoppingViewModel.loadLists(userId)
         }
     }
 
@@ -63,10 +115,6 @@ class ShoppingListActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_products -> {
-                startActivity(Intent(this, ProductListActivity::class.java))
-                true
-            }
             R.id.action_filter -> {
                 showFilterDialog()
                 true
@@ -80,7 +128,7 @@ class ShoppingListActivity : AppCompatActivity() {
     }
 
     private fun showFilterDialog() {
-        val options = arrayOf("Todas", "Alfabética (A-Z)", "Alfabética (Z-A)", "Mais recentes", "Mais antigas")
+        val options = arrayOf("Alfabética (A-Z)", "Alfabética (Z-A)")
         var selectedOption = 0
 
         AlertDialog.Builder(this)
@@ -97,25 +145,22 @@ class ShoppingListActivity : AppCompatActivity() {
 
     private fun applyFilter(filterType: Int) {
         allLists = when (filterType) {
-            1 -> DataManager.getCurrentUserShoppingLists().sortedBy { it.title.lowercase() }
-            2 -> DataManager.getCurrentUserShoppingLists().sortedByDescending { it.title.lowercase() }
-            3 -> DataManager.getCurrentUserShoppingLists().sortedByDescending { it.id }
-            4 -> DataManager.getCurrentUserShoppingLists().sortedBy { it.id }
-            else -> DataManager.getCurrentUserShoppingLists().sortedBy { it.title.lowercase() }
+            0 -> allLists.sortedBy { it.title.lowercase() }
+            1 -> allLists.sortedByDescending { it.title.lowercase() }
+            else -> allLists.sortedBy { it.title.lowercase() }
         }
         adapter.updateLists(allLists)
     }
 
     private fun filterLists(query: String) {
         val filteredLists = if (query.isEmpty()) {
-            DataManager.getCurrentUserShoppingLists()
+            allLists
         } else {
-            DataManager.getCurrentUserShoppingLists().filter {
+            allLists.filter {
                 it.title.contains(query, ignoreCase = true)
             }
         }
-        allLists = filteredLists.sortedBy { it.title.lowercase() }
-        adapter.updateLists(allLists)
+        adapter.updateLists(filteredLists.sortedBy { it.title.lowercase() })
     }
 
     private fun setupRecyclerView() {
@@ -132,6 +177,7 @@ class ShoppingListActivity : AppCompatActivity() {
             onItemClick = { list ->
                 val intent = Intent(this, ShoppingItemActivity::class.java)
                 intent.putExtra("LIST_ID", list.id)
+                intent.putExtra("LIST_TITLE", list.title)
                 startActivity(intent)
             }
         )
@@ -140,36 +186,19 @@ class ShoppingListActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
     }
 
-    private fun getSortedLists(): List<com.dev.gocart.model.ShoppingList> {
-        return DataManager.getCurrentUserShoppingLists().sortedBy { it.title.lowercase() }
-    }
-
-    private fun showDeleteConfirmation(list: com.dev.gocart.model.ShoppingList) {
-        val itemCount = DataManager.shoppingItems.count { it.listId == list.id }
-        val message = if (itemCount > 0) {
-            "Deseja realmente excluir a lista \"${list.title}\"?\n\n$itemCount ${if (itemCount == 1) "item será removido" else "itens serão removidos"} junto com a lista."
-        } else {
-            "Deseja realmente excluir a lista \"${list.title}\"?"
-        }
-
+    private fun showDeleteConfirmation(list: ShoppingList) {
         AlertDialog.Builder(this)
             .setTitle("Excluir Lista")
-            .setMessage(message)
+            .setMessage("Deseja realmente excluir a lista \"${list.title}\"?\n\nTodos os itens serão removidos.")
             .setPositiveButton("Excluir") { _, _ ->
-                deleteList(list)
+                // Deleta a lista e a imagem (se existir)
+                shoppingViewModel.deleteList(list.id, list.imageUrl)
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun deleteList(list: com.dev.gocart.model.ShoppingList) {
-        DataManager.deleteShoppingList(list)
-        updateUI()
-    }
-
     private fun updateUI() {
-        allLists = getSortedLists()
-
         if (allLists.isEmpty()) {
             binding.emptyView.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
@@ -192,16 +221,12 @@ class ShoppingListActivity : AppCompatActivity() {
     }
 
     private fun performLogout() {
-        // Limpar o usuário atual
-        DataManager.currentUser = null
-
-        // Limpar o carrinho
-        DataManager.cart.clear()
-
-        // Mostrar mensagem de sucesso
+        authViewModel.logout()
         Toast.makeText(this, getString(R.string.logout_success), Toast.LENGTH_SHORT).show()
+        navigateToLogin()
+    }
 
-        // Redirecionar para a tela de login
+    private fun navigateToLogin() {
         val intent = Intent(this, LoginActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
@@ -210,6 +235,10 @@ class ShoppingListActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        updateUI()
+        if (authViewModel.getCurrentUser() == null) {
+            navigateToLogin()
+            return
+        }
+        loadLists()
     }
 }

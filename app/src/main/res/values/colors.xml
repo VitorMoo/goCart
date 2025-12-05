@@ -50,6 +50,9 @@
     <color name="colorInfo">#3B82F6</color>
     <color name="colorInfoContainer">#DBEAFE</color>
 
+    <!-- Item States -->
+    <color name="colorCheckedBackground">#E8F5E9</color>
+
     <!-- Text Colors -->
     <color name="colorTextPrimary">#18181B</color>
     <color name="colorTextSecondary">#71717A</color>

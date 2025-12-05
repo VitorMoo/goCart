@@ -1,9 +1,13 @@
 package com.dev.gocart.model
 
-data class User(
-    val id: Int,
-    val name: String,
-    val email: String,
-    val password: String
-)
+import android.os.Parcelable
+import com.google.firebase.firestore.DocumentId
+import kotlinx.parcelize.Parcelize
 
+@Parcelize
+data class User(
+    @DocumentId
+    val id: String = "",
+    val name: String = "",
+    val email: String = ""
+) : Parcelable

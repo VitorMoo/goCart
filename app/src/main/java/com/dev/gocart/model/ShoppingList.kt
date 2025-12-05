@@ -1,8 +1,14 @@
 package com.dev.gocart.model
 
+import android.os.Parcelable
+import com.google.firebase.firestore.DocumentId
+import kotlinx.parcelize.Parcelize
+
+@Parcelize
 data class ShoppingList(
-    val id: Int,
-    val title: String,
-    val imageUri: String? = null,
-    val userId: Int
-)
+    @DocumentId
+    val id: String = "",
+    val title: String = "",
+    val userId: String = "",
+    val imageUrl: String = ""
+) : Parcelable

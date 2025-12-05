@@ -13,6 +13,19 @@
         android:padding="24dp"
         tools:context=".ui.login.LoginActivity">
 
+        <!-- ProgressBar -->
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:indeterminateTint="@color/colorPrimary"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            android:elevation="10dp"/>
+
         <!-- Logo - Minimalist and centered -->
         <ImageView
             android:id="@+id/logoImageView"
